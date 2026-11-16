@@ -2,8 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Menu, ScanBarcode, ShoppingCart, Wrench, Shield, User as UserIcon } from 'lucide-react';
-import { isAdmin, UserSession } from '@/lib/auth';
+import { Menu, ScanBarcode, ShoppingCart, Wrench } from 'lucide-react';
+import { UserSession } from '@/lib/auth';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -14,10 +14,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   onToggleSidebar,
   shopName = 'PRO SHOP',
-  user,
 }) => {
-  const userIsAdmin = isAdmin(user);
-
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between h-14 sm:h-16 px-3 sm:px-6 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full">
       {/* Left side: Hamburger Button + Shop Brand */}
@@ -46,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Right side: Quick Action Buttons + User Profile (Logout moved to Sidebar) */}
+      {/* Right side: Quick Action Buttons (No admin name in navbar) */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
         {/* Scanner Shortcut */}
         <Link
@@ -76,30 +73,6 @@ export const Header: React.FC<HeaderProps> = ({
           <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           <span>POS</span>
         </Link>
-
-        {/* User Profile Badge (Clicking opens Sidebar menu, no logout here) */}
-        {user && (
-          <button
-            onClick={onToggleSidebar}
-            className="flex items-center gap-2 pl-2 border-l border-slate-200 hover:bg-slate-50 p-1.5 rounded-xl transition cursor-pointer text-left focus:outline-none"
-            title="View User / Open Sidebar"
-          >
-            <div className={`w-8 h-8 rounded-full ${userIsAdmin ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-bold flex items-center justify-center text-xs shadow-sm flex-shrink-0`}>
-              {user.name ? user.name.substring(0, 2).toUpperCase() : 'PS'}
-            </div>
-            <div className="hidden sm:flex flex-col items-start">
-              <span className="text-xs font-bold text-slate-900 leading-tight truncate max-w-[120px]">
-                {user.name}
-              </span>
-              <span className={`text-[10px] font-semibold uppercase flex items-center gap-0.5 ${
-                userIsAdmin ? 'text-blue-600' : 'text-emerald-600'
-              }`}>
-                {userIsAdmin ? <Shield className="w-2.5 h-2.5" /> : <UserIcon className="w-2.5 h-2.5" />}
-                {userIsAdmin ? 'Admin' : 'Staff'}
-              </span>
-            </div>
-          </button>
-        )}
       </div>
     </header>
   );

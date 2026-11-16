@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -24,6 +24,7 @@ import {
   LogOut,
   Smartphone,
   ChevronRight,
+  ChevronDown,
   Shield,
   User as UserIcon,
   X
@@ -45,29 +46,31 @@ interface NavItem {
   adminOnly?: boolean;
 }
 
-const navItems: NavItem[] = [
+// 1. Core Essential Items (Always directly visible - primary 5 options)
+const primaryNavItems: NavItem[] = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard },
   { label: 'Sales / POS', href: '/pos', icon: ShoppingCart, permission: 'pos' },
-  { label: 'Barcode & IMEI Scanner', href: '/scanner', icon: ScanBarcode, permission: 'scanner' },
+  { label: 'Barcode & Scanner', href: '/scanner', icon: ScanBarcode, permission: 'scanner' },
+  { label: 'Products & Stock', href: '/products', icon: Package, permission: 'products' },
   { label: 'Repairing Hub', href: '/repairs', icon: Wrench, permission: 'repairs' },
-  { label: 'Products Catalogue', href: '/products', icon: Package, permission: 'products' },
-  { label: 'Inventory Status', href: '/inventory', icon: Boxes, permission: 'inventory' },
-  { label: 'Categories', href: '/categories', icon: FolderTree, permission: 'categories' },
-  { label: 'Stock Movements', href: '/stock-movements', icon: ArrowLeftRight, permission: 'stock-movements' },
+];
+
+// 2. Secondary Management Tools (Collapsible under 'Other Modules')
+const secondaryNavItems: NavItem[] = [
   { label: 'Customers & Udhaar', href: '/customers', icon: Users, permission: 'customers' },
   { label: 'Suppliers & Payables', href: '/suppliers', icon: Building2, permission: 'suppliers' },
   { label: 'Purchases', href: '/purchases', icon: Truck, permission: 'purchases' },
-  { label: 'Accounts & Ledger', href: '/accounts', icon: Landmark, permission: 'accounts' },
   { label: 'Shop Expenses', href: '/expenses', icon: Receipt, permission: 'expenses' },
+  { label: 'Accounts & Ledger', href: '/accounts', icon: Landmark, permission: 'accounts' },
   { label: 'Reports & Analytics', href: '/reports', icon: BarChart3, permission: 'reports' },
   { label: 'Employees & Roles', href: '/employees', icon: UserCheck, adminOnly: true },
-  { label: 'Notifications', href: '/notifications', icon: Bell },
   { label: 'Shop Settings', href: '/settings', icon: Settings, adminOnly: true },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
   const pathname = usePathname();
   const router = useRouter();
+  const [showMore, setShowMore] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -82,13 +85,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
 
   const userIsAdmin = isAdmin(user);
 
-  // Filter navigation items by role and permissions
-  const visibleItems = navItems.filter((item) => {
+  // Filter primary items by role and permissions
+  const visiblePrimary = primaryNavItems.filter((item) => {
     if (userIsAdmin) return true;
     if (item.adminOnly) return false;
     if (!item.permission) return true;
     return hasPermission(user, item.permission);
   });
+
+  // Filter secondary items by role and permissions
+  const visibleSecondary = secondaryNavItems.filter((item) => {
+    if (userIsAdmin) return true;
+    if (item.adminOnly) return false;
+    if (!item.permission) return true;
+    return hasPermission(user, item.permission);
+  });
+
+  // Keep 'More' open if currently on a secondary page
+  const isCurrentInSecondary = visibleSecondary.some(
+    (item) => pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
+  );
+  const isMoreOpen = showMore || isCurrentInSecondary;
 
   return (
     <>
@@ -132,76 +149,143 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
           </button>
         </div>
 
-        {/* User Card */}
-        <div className="px-4 py-2.5 mx-3 my-2 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center gap-3 flex-shrink-0">
-          <div className={`w-8 h-8 rounded-full ${userIsAdmin ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-semibold flex items-center justify-center text-xs shadow`}>
-            {user?.name ? user.name.substring(0, 2).toUpperCase() : 'PS'}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-white truncate">{user?.name || 'Authorized User'}</p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span
-                className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  userIsAdmin
-                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                }`}
-              >
-                {userIsAdmin ? (
-                  <>
-                    <Shield className="w-2.5 h-2.5 text-blue-400" />
-                    <span>Admin</span>
-                  </>
-                ) : (
-                  <>
-                    <UserIcon className="w-2.5 h-2.5 text-emerald-400" />
-                    <span>Staff</span>
-                  </>
-                )}
-              </span>
+        {/* User Card with Quick Logout */}
+        <div className="px-3.5 py-2.5 mx-3 my-2 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-8 h-8 rounded-full ${userIsAdmin ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-bold flex items-center justify-center text-xs shadow flex-shrink-0`}>
+              {user?.name ? user.name.substring(0, 2).toUpperCase() : 'PS'}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white truncate">{user?.name || 'Authorized User'}</p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                    userIsAdmin
+                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                  }`}
+                >
+                  {userIsAdmin ? (
+                    <>
+                      <Shield className="w-2.5 h-2.5 text-blue-400" />
+                      <span>Admin</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserIcon className="w-2.5 h-2.5 text-emerald-400" />
+                      <span>Staff</span>
+                    </>
+                  )}
+                </span>
+              </div>
             </div>
           </div>
+          <button
+            onClick={handleLogout}
+            title="Sign Out / لاگ آؤٹ"
+            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Navigation list */}
-        <div className="flex-1 px-3 py-1 space-y-0.5 overflow-y-auto overscroll-contain">
-          {visibleItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
+        <div className="flex-1 px-3 py-2 space-y-1 overflow-y-auto overscroll-contain">
+          {/* Main Essential Options (Only 4-5 core items) */}
+          <div className="space-y-1">
+            {visiblePrimary.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
-                  isActive
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-semibold'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80 active:bg-slate-800'
-                }`}
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onClose}
+                  className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-semibold'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/80 active:bg-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 flex-shrink-0 transition-colors ${
+                        isActive ? 'text-white' : 'text-slate-400 group-hover:text-blue-400'
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                  {isActive && <ChevronRight className="w-4 h-4 text-blue-200 flex-shrink-0" />}
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Secondary Management Tools (Collapsible) */}
+          {visibleSecondary.length > 0 && (
+            <div className="pt-2 border-t border-slate-800/80 mt-2">
+              <button
+                type="button"
+                onClick={() => setShowMore(!showMore)}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon
-                    className={`w-4 h-4 flex-shrink-0 transition-colors ${
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-blue-400'
-                    }`}
-                  />
-                  <span className="truncate">{item.label}</span>
+                <span className="flex items-center gap-1.5">
+                  <span>دیگر آپشنز / More Tools</span>
+                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-400 border border-slate-700/80">
+                    {visibleSecondary.length}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    isMoreOpen ? 'rotate-180 text-blue-400' : 'text-slate-400'
+                  }`}
+                />
+              </button>
+
+              {isMoreOpen && (
+                <div className="mt-1 space-y-0.5 pl-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {visibleSecondary.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href;
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={onClose}
+                        className={`group flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                          isActive
+                            ? 'bg-blue-600/90 text-white font-semibold'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`w-3.5 h-3.5 flex-shrink-0 transition-colors ${
+                              isActive ? 'text-white' : 'text-slate-500 group-hover:text-blue-400'
+                            }`}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        {isActive && <ChevronRight className="w-3.5 h-3.5 text-blue-200 flex-shrink-0" />}
+                      </Link>
+                    );
+                  })}
                 </div>
-                {isActive && <ChevronRight className="w-4 h-4 text-blue-200 flex-shrink-0" />}
-              </Link>
-            );
-          })}
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Footer with logout */}
+        {/* Sidebar Footer with prominent Sign Out */}
         <div className="p-3 bg-slate-950 border-t border-slate-800 flex-shrink-0">
           <button
             onClick={handleLogout}
-            className="flex items-center w-full gap-2.5 px-3 py-2.5 text-xs sm:text-sm font-medium text-red-400 hover:text-red-300 rounded-xl hover:bg-red-500/10 transition-colors cursor-pointer"
+            className="flex items-center justify-center w-full gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-bold text-red-400 hover:text-white bg-red-950/30 hover:bg-red-600 border border-red-900/50 hover:border-red-500 rounded-xl transition-all shadow-sm cursor-pointer group active:scale-95"
           >
-            <LogOut className="w-4 h-4" />
-            <span>Sign Out ({user?.name?.split(' ')[0] || 'User'})</span>
+            <LogOut className="w-4 h-4 text-red-400 group-hover:text-white transition-colors" />
+            <span>Sign Out / لاگ آؤٹ</span>
           </button>
         </div>
       </aside>

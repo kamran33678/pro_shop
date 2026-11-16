@@ -2,10 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Menu, ScanBarcode, ShoppingCart, Bell, Wrench, LogOut, Shield, User as UserIcon } from 'lucide-react';
-import { api } from '@/lib/api';
-import { clearAuthSession, isAdmin, UserSession } from '@/lib/auth';
+import { Menu, ScanBarcode, ShoppingCart, Wrench, Shield, User as UserIcon } from 'lucide-react';
+import { isAdmin, UserSession } from '@/lib/auth';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -18,19 +16,6 @@ export const Header: React.FC<HeaderProps> = ({
   shopName = 'PRO SHOP',
   user,
 }) => {
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    try {
-      await api.post('/auth/logout');
-    } catch (e) {
-      // Ignore network errors on logout
-    } finally {
-      clearAuthSession();
-      router.replace('/login');
-    }
-  };
-
   const userIsAdmin = isAdmin(user);
 
   return (
@@ -61,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Right side: Quick Action Buttons + User Profile */}
+      {/* Right side: Quick Action Buttons + User Profile (Logout moved to Sidebar) */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
         {/* Scanner Shortcut */}
         <Link
@@ -92,11 +77,18 @@ export const Header: React.FC<HeaderProps> = ({
           <span>POS</span>
         </Link>
 
-        {/* User Badge & Quick Logout */}
+        {/* User Profile Badge (Clicking opens Sidebar menu, no logout here) */}
         {user && (
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-            <div className="hidden sm:flex flex-col items-end">
-              <span className="text-xs font-bold text-slate-900 leading-tight">
+          <button
+            onClick={onToggleSidebar}
+            className="flex items-center gap-2 pl-2 border-l border-slate-200 hover:bg-slate-50 p-1.5 rounded-xl transition cursor-pointer text-left focus:outline-none"
+            title="View User / Open Sidebar"
+          >
+            <div className={`w-8 h-8 rounded-full ${userIsAdmin ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-bold flex items-center justify-center text-xs shadow-sm flex-shrink-0`}>
+              {user.name ? user.name.substring(0, 2).toUpperCase() : 'PS'}
+            </div>
+            <div className="hidden sm:flex flex-col items-start">
+              <span className="text-xs font-bold text-slate-900 leading-tight truncate max-w-[120px]">
                 {user.name}
               </span>
               <span className={`text-[10px] font-semibold uppercase flex items-center gap-0.5 ${
@@ -106,15 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {userIsAdmin ? 'Admin' : 'Staff'}
               </span>
             </div>
-
-            <button
-              onClick={handleLogout}
-              className="p-1.5 sm:p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-            </button>
-          </div>
+          </button>
         )}
       </div>
     </header>

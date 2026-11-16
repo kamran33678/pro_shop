@@ -182,7 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
           </div>
           <button
             onClick={handleLogout}
-            title="Sign Out / لاگ آؤٹ"
+            title="Sign Out"
             className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
@@ -231,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
                 className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-1.5">
-                  <span>دیگر آپشنز / More Tools</span>
+                  <span>More Tools</span>
                   <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-400 border border-slate-700/80">
                     {visibleSecondary.length}
                   </span>
@@ -276,17 +276,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
               )}
             </div>
           )}
-        </div>
-
-        {/* Sidebar Footer with prominent Sign Out */}
-        <div className="p-3 bg-slate-950 border-t border-slate-800 flex-shrink-0">
-          <button
-            onClick={handleLogout}
-            className="flex items-center justify-center w-full gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-bold text-red-400 hover:text-white bg-red-950/30 hover:bg-red-600 border border-red-900/50 hover:border-red-500 rounded-xl transition-all shadow-sm cursor-pointer group active:scale-95"
-          >
-            <LogOut className="w-4 h-4 text-red-400 group-hover:text-white transition-colors" />
-            <span>Sign Out / لاگ آؤٹ</span>
-          </button>
         </div>
       </aside>
     </>

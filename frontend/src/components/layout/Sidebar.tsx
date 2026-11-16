@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -27,7 +27,9 @@ import {
   ChevronDown,
   Shield,
   User as UserIcon,
-  X
+  X,
+  DollarSign,
+  TrendingUp,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { clearAuthSession, isAdmin, hasPermission, UserSession } from '@/lib/auth';
@@ -55,8 +57,15 @@ const primaryNavItems: NavItem[] = [
   { label: 'Repairing Hub', href: '/repairs', icon: Wrench, permission: 'repairs' },
 ];
 
-// 2. Secondary Management Tools (Collapsible under 'Other Modules')
+// 2. Secondary Management Tools (Collapsible under 'More Tools')
 const secondaryNavItems: NavItem[] = [
+  // Relocated Analytics & Reports from Main Dashboard
+  { label: 'Gross Profit', href: '/reports/gross-profit', icon: DollarSign, permission: 'reports' },
+  { label: 'Inventory Valuation', href: '/reports/inventory-valuation', icon: Boxes, permission: 'inventory' },
+  { label: 'Sales Report', href: '/reports/today-sales', icon: TrendingUp, permission: 'reports' },
+  { label: 'Active Repairs Report', href: '/reports/active-repairs', icon: Wrench, permission: 'repairs' },
+
+  // Existing Management Tools
   { label: 'Customers & Udhaar', href: '/customers', icon: Users, permission: 'customers' },
   { label: 'Suppliers & Payables', href: '/suppliers', icon: Building2, permission: 'suppliers' },
   { label: 'Purchases', href: '/purchases', icon: Truck, permission: 'purchases' },
@@ -70,7 +79,6 @@ const secondaryNavItems: NavItem[] = [
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
   const pathname = usePathname();
   const router = useRouter();
-  const [showMore, setShowMore] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -105,7 +113,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
   const isCurrentInSecondary = visibleSecondary.some(
     (item) => pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
   );
-  const isMoreOpen = showMore || isCurrentInSecondary;
+
+  const [showMore, setShowMore] = useState(isCurrentInSecondary);
+
+  useEffect(() => {
+    if (isCurrentInSecondary) {
+      setShowMore(true);
+    }
+  }, [pathname, isCurrentInSecondary]);
 
   return (
     <>
@@ -238,12 +253,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    isMoreOpen ? 'rotate-180 text-blue-400' : 'text-slate-400'
+                    showMore ? 'rotate-180 text-blue-400' : 'text-slate-400'
                   }`}
                 />
               </button>
 
-              {isMoreOpen && (
+              {showMore && (
                 <div className="mt-1 space-y-0.5 pl-1 animate-in fade-in slide-in-from-top-1 duration-150">
                   {visibleSecondary.map((item) => {
                     const Icon = item.icon;

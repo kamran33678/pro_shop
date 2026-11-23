@@ -59,8 +59,49 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState<UserSession | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [shopSettings, setShopSettings] = useState<{ shopName?: string; logoUrl?: string } | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = localStorage.getItem('pro_shop_settings');
+        return cached ? JSON.parse(cached) : null;
+      } catch {}
+    }
+    return null;
+  });
   const pathname = usePathname();
   const router = useRouter();
+
+  // Load and listen for shop settings updates
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadSettings() {
+      try {
+        const res = await api.get('/settings');
+        if (res.data && isMounted) {
+          setShopSettings(res.data);
+          localStorage.setItem('pro_shop_settings', JSON.stringify(res.data));
+        }
+      } catch {}
+    }
+
+    loadSettings();
+
+    const handleSettingsUpdate = () => {
+      try {
+        const cached = localStorage.getItem('pro_shop_settings');
+        if (cached && isMounted) {
+          setShopSettings(JSON.parse(cached));
+        }
+      } catch {}
+    };
+
+    window.addEventListener('shop-settings-updated', handleSettingsUpdate);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('shop-settings-updated', handleSettingsUpdate);
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -139,11 +180,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         user={user}
+        shopName={shopSettings?.shopName}
+        logoUrl={shopSettings?.logoUrl}
       />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-72 w-full">
-        <Header onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} user={user} />
+        <Header
+          onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+          user={user}
+          shopName={shopSettings?.shopName}
+          logoUrl={shopSettings?.logoUrl}
+        />
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 lg:pb-8">
           {accessDenied ? (
             <div className="py-16 px-4 text-center max-w-md mx-auto">

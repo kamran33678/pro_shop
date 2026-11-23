@@ -38,6 +38,8 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   user?: UserSession | null;
+  shopName?: string;
+  logoUrl?: string;
 }
 
 interface NavItem {
@@ -76,7 +78,13 @@ const secondaryNavItems: NavItem[] = [
   { label: 'Shop Settings', href: '/settings', icon: Settings, adminOnly: true },
 ];
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  isOpen,
+  onClose,
+  user,
+  shopName = 'PRO SHOP',
+  logoUrl,
+}) => {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -141,18 +149,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, user }) => {
       >
         {/* Brand header */}
         <div className="flex items-center justify-between h-14 sm:h-16 px-4 sm:px-6 bg-slate-950 border-b border-slate-800 flex-shrink-0">
-          <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 text-white font-bold shadow-lg shadow-blue-500/20">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-                PRO SHOP
-                <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">
+          <Link href="/" onClick={onClose} className="flex items-center gap-2.5 min-w-0">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={shopName}
+                className="w-9 h-9 rounded-xl object-contain bg-white/10 border border-slate-700 p-0.5 flex-shrink-0"
+              />
+            ) : (
+              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 text-white font-bold shadow-lg shadow-blue-500/20 flex-shrink-0">
+                <Smartphone className="w-5 h-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="text-base font-bold tracking-tight text-white flex items-center gap-1.5 truncate">
+                <span className="truncate">{shopName}</span>
+                <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30 flex-shrink-0">
                   Cloud
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 font-medium">Mobile Management</p>
+              <p className="text-[11px] text-slate-400 font-medium truncate">Mobile Management</p>
             </div>
           </Link>
           <button

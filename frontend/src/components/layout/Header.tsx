@@ -8,12 +8,14 @@ import { UserSession } from '@/lib/auth';
 interface HeaderProps {
   onToggleSidebar: () => void;
   shopName?: string;
+  logoUrl?: string;
   user?: UserSession | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onToggleSidebar,
   shopName = 'PRO SHOP',
+  logoUrl,
 }) => {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between h-14 sm:h-16 px-3 sm:px-6 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full">
@@ -27,19 +29,28 @@ export const Header: React.FC<HeaderProps> = ({
           <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
 
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
-              {shopName}
-            </h1>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              PKR
-            </span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          {logoUrl && (
+            <img
+              src={logoUrl}
+              alt={shopName}
+              className="w-8 h-8 rounded-lg object-contain border border-slate-200 flex-shrink-0 hidden sm:block"
+            />
+          )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
+                {shopName}
+              </h1>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                PKR
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 hidden sm:block truncate">
+              Mobile Shop POS & Repair Portal
+            </p>
           </div>
-          <p className="text-[11px] text-slate-400 hidden sm:block truncate">
-            Mobile Shop POS & Repair Portal
-          </p>
         </div>
       </div>
 

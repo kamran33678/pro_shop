@@ -15,6 +15,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
+import { EmailService } from '../email/email.service';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 
@@ -23,6 +24,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly emailService: EmailService,
   ) {}
 
   // -------------------------------------------------------------
@@ -249,15 +251,15 @@ export class AuthService {
   // -------------------------------------------------------------
   // FORGOT PASSWORD
   // -------------------------------------------------------------
-  async forgotPassword(dto: ForgotPasswordDto) {
+  async forgotPassword(dto: ForgotPasswordDto, origin?: string) {
     const email = dto.email.toLowerCase().trim();
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (!user) {
-      // Do not reveal email existence if security policy, but provide clean message
+      // Do not reveal email existence to prevent user enumeration
       return {
         success: true,
-        message: 'If an account exists with this email address, a password reset procedure has been initiated.',
+        message: 'If an account exists with this email address, a password reset link has been sent to your inbox.',
       };
     }
 
@@ -272,11 +274,17 @@ export class AuthService {
       },
     });
 
+    // Deliver actual password reset email with secure one-time link
+    await this.emailService.sendPasswordResetEmail({
+      to: user.email,
+      resetToken,
+      userName: user.name,
+      requestOrigin: origin,
+    });
+
     return {
       success: true,
-      message: 'Password reset request generated successfully.',
-      resetToken, // Returned so frontend can navigate directly or show reset option
-      expiresAt: resetTokenExpiry.toISOString(),
+      message: 'A password reset link has been successfully sent to your registered email address. Please check your inbox.',
     };
   }
 

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Smartphone, Mail, ArrowRight, ShieldCheck, KeyRound, Loader2, ArrowLeft } from 'lucide-react';
+import { Smartphone, Mail, ArrowRight, CheckCircle2, Loader2, ArrowLeft, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
@@ -11,14 +11,11 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [resetToken, setResetToken] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState('');
+  const [sentSuccess, setSentSuccess] = useState(false);
 
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setResetToken(null);
-    setSuccessMessage('');
 
     if (!email.trim() || !email.includes('@')) {
       setError('Please provide a valid registered email address.');
@@ -32,14 +29,17 @@ export default function ForgotPasswordPage() {
         email: email.trim(),
       });
 
-      if (res.data) {
-        setSuccessMessage(res.data.message || 'Password reset request generated.');
-        if (res.data.resetToken) {
-          setResetToken(res.data.resetToken);
-        }
+      if (res.data?.success) {
+        setSentSuccess(true);
+      } else {
+        setSentSuccess(true);
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to initiate password reset. Please check your network.');
+      console.error('Password reset request error:', err);
+      setError(
+        err.response?.data?.message ||
+          'Failed to deliver password reset email. Please verify network or contact your shop administrator.',
+      );
     } finally {
       setLoading(false);
     }
@@ -57,47 +57,58 @@ export default function ForgotPasswordPage() {
           Reset Password
         </h2>
         <p className="mt-1 text-center text-sm text-slate-400">
-          Enter your registered email to receive a password reset authorization
+          Enter your registered email to receive a secure password recovery link
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-slate-800/80 backdrop-blur-xl py-8 px-6 shadow-2xl rounded-3xl sm:px-10 border border-slate-700/80">
           {error && (
-            <div className="mb-5 p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm">
+            <div className="mb-5 p-3.5 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs sm:text-sm">
               {error}
             </div>
           )}
 
-          {successMessage && (
-            <div className="mb-5 p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-400 text-xs space-y-3">
-              <div className="flex items-center gap-2 font-bold text-sm text-emerald-300">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Reset Token Generated</span>
+          {sentSuccess ? (
+            <div className="space-y-4 text-center py-2 animate-in fade-in">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+                <CheckCircle2 className="w-8 h-8" />
               </div>
-              <p className="text-slate-300">{successMessage}</p>
 
-              {resetToken && (
-                <div className="pt-2 border-t border-emerald-500/20">
-                  <p className="text-[11px] text-slate-400 mb-2">
-                    Security Authorization Token (Valid for 1 hour):
-                  </p>
-                  <code className="block p-2 bg-slate-900 rounded-lg text-emerald-300 font-mono text-[11px] break-all border border-slate-800 select-all">
-                    {resetToken}
-                  </code>
-                  <Link
-                    href={`/reset-password?token=${resetToken}`}
-                    className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition"
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>Proceed to Set New Password &rarr;</span>
-                  </Link>
-                </div>
-              )}
+              <h3 className="text-lg font-bold text-white">Password Reset Email Sent!</h3>
+
+              <p className="text-xs text-slate-300 leading-relaxed">
+                A password recovery email has been sent to{' '}
+                <strong className="text-emerald-400 font-semibold">{email}</strong>. Please check your inbox
+                (and Spam folder) and click the link to choose a new password.
+              </p>
+
+              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-700/60 text-[11px] text-slate-400">
+                ⏱️ The link is valid for <strong>1 hour</strong> and can only be used once.
+              </div>
+
+              <div className="pt-3 space-y-2">
+                <Link
+                  href="/login"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl shadow-lg shadow-blue-600/30 text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 transition cursor-pointer"
+                >
+                  <span>Return to Sign In</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSentSuccess(false);
+                    setError('');
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs text-slate-400 hover:text-white transition"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Send to a different email</span>
+                </button>
+              </div>
             </div>
-          )}
-
-          {!resetToken && (
+          ) : (
             <form className="space-y-5" onSubmit={handleForgot}>
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
@@ -128,31 +139,30 @@ export default function ForgotPasswordPage() {
                   {loading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Generating Authorization...</span>
+                      <span>Sending Recovery Email...</span>
                     </>
                   ) : (
                     <>
-                      <span>Send Password Reset</span>
+                      <span>Send Recovery Link</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
                 </button>
               </div>
+
+              <div className="pt-2 text-center">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition font-medium"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to Sign In</span>
+                </Link>
+              </div>
             </form>
           )}
-
-          <div className="mt-6 pt-6 border-t border-slate-700/60 text-center">
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition font-medium"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Sign In</span>
-            </Link>
-          </div>
         </div>
       </div>
     </div>
   );
 }
-

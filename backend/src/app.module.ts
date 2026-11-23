@@ -8,6 +8,8 @@ import { RepairsModule } from './repairs/repairs.module';
 import { CustomersModule } from './customers/customers.module';
 import { SalesModule } from './sales/sales.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { SettingsModule } from './settings/settings.module';
+import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
@@ -17,12 +19,14 @@ import { DashboardModule } from './dashboard/dashboard.module';
     }),
     PrismaModule,
     HealthModule,
+    EmailModule,
     AuthModule,
     ProductsModule,
     RepairsModule,
     CustomersModule,
     SalesModule,
     DashboardModule,
+    SettingsModule,
   ],
 })
 export class AppModule {}

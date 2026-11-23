@@ -16,6 +16,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { EmailService } from '../email/email.service';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 
@@ -25,6 +26,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly emailService: EmailService,
+    private readonly config: ConfigService,
   ) {}
 
   // -------------------------------------------------------------
@@ -274,17 +276,49 @@ export class AuthService {
       },
     });
 
-    // Deliver actual password reset email with secure one-time link
-    await this.emailService.sendPasswordResetEmail({
-      to: user.email,
-      resetToken,
-      userName: user.name,
-      requestOrigin: origin,
-    });
+    // Generate clean base URL for password reset link
+    const frontendUrl =
+      this.config.get<string>('FRONTEND_URL') ||
+      origin ||
+      'https://pro-shop-one-chi.vercel.app';
+    const cleanBaseUrl = frontendUrl.replace(/\/+$/, '');
+    const resetUrl = `${cleanBaseUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
 
+    // If SMTP or Resend is configured, send the real email
+    if (this.emailService.isConfigured()) {
+      try {
+        await this.emailService.sendPasswordResetEmail({
+          to: user.email,
+          resetToken,
+          userName: user.name,
+          requestOrigin: origin,
+        });
+
+        return {
+          success: true,
+          emailSent: true,
+          smtpConfigured: true,
+          message: 'A password reset link has been successfully sent to your registered email address. Please check your inbox.',
+        };
+      } catch (err: any) {
+        return {
+          success: true,
+          emailSent: false,
+          smtpConfigured: true,
+          resetUrl,
+          message: `Email delivery failed (${err.message}). You can use the direct link below for now.`,
+        };
+      }
+    }
+
+    // Fallback when SMTP / Resend credentials are not yet added in environment variables
     return {
       success: true,
-      message: 'A password reset link has been successfully sent to your registered email address. Please check your inbox.',
+      emailSent: false,
+      smtpConfigured: false,
+      resetUrl,
+      message:
+        'SMTP email credentials are not yet configured on the server. You can reset your password immediately using the link below, and configure SMTP to enable sending emails to inboxes.',
     };
   }
 

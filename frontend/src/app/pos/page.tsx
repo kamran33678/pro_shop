@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import {
   ShoppingCart,
@@ -49,6 +49,7 @@ export default function POSPage() {
   const [submitting, setSubmitting] = useState(false);
   const [completedSale, setCompletedSale] = useState<any | null>(null);
   const [error, setError] = useState('');
+  const scanInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function loadData() {
@@ -70,12 +71,11 @@ export default function POSPage() {
   }, []);
 
   // Quick scanner handler
-  const handleScanLookup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!scanQuery.trim()) return;
+  const executeDirectScan = async (code: string) => {
+    if (!code) return;
     setError('');
 
-    const query = scanQuery.trim();
+    const query = code.trim();
     try {
       // 1. Check if IMEI
       if (/^\d{15}$/.test(query)) {
@@ -100,6 +100,45 @@ export default function POSPage() {
       setError('Error scanning product.');
     }
   };
+
+  const handleScanLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scanQuery.trim()) return;
+    await executeDirectScan(scanQuery);
+  };
+
+  // Global Keyboard listener for USB/Bluetooth hardware barcode scanner guns
+  useEffect(() => {
+    let buffer = '';
+    let lastKeyTime = Date.now();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+
+      // Ignore if user is intentionally typing inside another input (e.g. search, discount, paid amount)
+      if (target.tagName === 'INPUT' && target !== scanInputRef.current) return;
+      if (target.tagName === 'TEXTAREA') return;
+
+      const currentTime = Date.now();
+      const char = e.key;
+
+      if (char === 'Enter') {
+        if (buffer.length >= 2) {
+          executeDirectScan(buffer.trim());
+          buffer = '';
+        }
+      } else if (char.length === 1) {
+        if (currentTime - lastKeyTime > 150) {
+          buffer = '';
+        }
+        buffer += char;
+        lastKeyTime = currentTime;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [products, cart]);
 
   const addToCart = (product: any, specificImei?: any) => {
     setError('');
@@ -270,6 +309,7 @@ export default function POSPage() {
           <form onSubmit={handleScanLookup} className="relative w-full sm:w-80">
             <ScanBarcode className="w-5 h-5 text-blue-600 absolute left-3.5 top-2.5" />
             <input
+              ref={scanInputRef}
               type="text"
               placeholder="Instant Scan Barcode / IMEI..."
               value={scanQuery}

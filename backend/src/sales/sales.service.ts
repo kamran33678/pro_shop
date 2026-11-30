@@ -297,5 +297,210 @@ export class SalesService {
       userId,
     );
   }
+
+  async createManualSale(
+    data: {
+      productId?: string;
+      customProductName?: string;
+      quantity?: number;
+      sellingPrice: number;
+      purchaseCost?: number;
+      paymentMethod?: string;
+      paidAmount?: number;
+      customerId?: string;
+      customerName?: string;
+      customerPhone?: string;
+      saleDate?: string | Date;
+      notes?: string;
+    },
+    userId?: string,
+  ) {
+    if (!data.productId && !data.customProductName?.trim()) {
+      throw new BadRequestException('Product name or selected product is required.');
+    }
+
+    const sellingPrice = Number(data.sellingPrice);
+    if (isNaN(sellingPrice) || sellingPrice < 0) {
+      throw new BadRequestException('Valid selling price is required.');
+    }
+
+    const quantity = Math.max(1, Number(data.quantity) || 1);
+    const subtotal = sellingPrice * quantity;
+    const paymentMethod = data.paymentMethod || 'CASH';
+    const paidAmount = data.paidAmount !== undefined ? Number(data.paidAmount) : subtotal;
+    const balanceAmount = Math.max(0, subtotal - paidAmount);
+    const changeAmount = Math.max(0, paidAmount - subtotal);
+    const createdAt = data.saleDate ? new Date(data.saleDate) : new Date();
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        // 1. Resolve or create customer if provided
+        let customerId = data.customerId || null;
+        if (!customerId && data.customerPhone?.trim()) {
+          const phone = data.customerPhone.trim();
+          let cust = await tx.customer.findUnique({ where: { phone } });
+          if (!cust) {
+            cust = await tx.customer.create({
+              data: {
+                name: data.customerName?.trim() || `Customer ${phone.slice(-4)}`,
+                phone,
+              },
+            });
+          }
+          customerId = cust.id;
+        }
+
+        // 2. Resolve Product
+        let product: any = null;
+        let unitCost = Number(data.purchaseCost || 0);
+
+        if (data.productId) {
+          product = await tx.product.findUnique({ where: { id: data.productId } });
+          if (!product) {
+            throw new NotFoundException('Selected product not found.');
+          }
+          if (data.purchaseCost === undefined || data.purchaseCost === null || isNaN(Number(data.purchaseCost))) {
+            unitCost = Number(product.purchaseCost);
+          }
+        } else {
+          // Custom product name
+          const customName = data.customProductName!.trim();
+          product = await tx.product.findFirst({
+            where: { name: { equals: customName, mode: 'insensitive' } },
+          });
+
+          if (!product) {
+            let category = await tx.category.findFirst({
+              where: { name: 'General Accessories' },
+            });
+            if (!category) {
+              category = await tx.category.findFirst();
+            }
+            if (!category) {
+              category = await tx.category.create({
+                data: { name: 'General Accessories', description: 'General & Miscellaneous Items' },
+              });
+            }
+
+            const sku = `SKU-M-${Date.now().toString().slice(-6)}`;
+            product = await tx.product.create({
+              data: {
+                name: customName,
+                sku,
+                categoryId: category.id,
+                purchaseCost: unitCost,
+                sellingPrice,
+                currentStock: 0,
+                minStockLevel: 0,
+                isTrackedByImei: false,
+              },
+            });
+          } else if (data.purchaseCost === undefined || data.purchaseCost === null || isNaN(Number(data.purchaseCost))) {
+            unitCost = Number(product.purchaseCost);
+          }
+        }
+
+        const grossProfit = (sellingPrice - unitCost) * quantity;
+        const invoiceCount = await tx.sale.count();
+        const invoiceNumber = `INV-${1000 + invoiceCount + 1}`;
+        const activeUserId = userId || (await tx.user.findFirst({ select: { id: true } }))?.id;
+
+        // 3. Create Sale record
+        const sale = await tx.sale.create({
+          data: {
+            invoiceNumber,
+            customerId,
+            subtotal,
+            discountAmount: 0,
+            netAmount: subtotal,
+            paidAmount,
+            changeAmount,
+            balanceAmount,
+            paymentMethod: paymentMethod as any,
+            status: 'COMPLETED',
+            notes: data.notes?.trim() || 'Manual counter sale',
+            userId: activeUserId!,
+            createdAt,
+            updatedAt: createdAt,
+          },
+        });
+
+        // 4. Create SaleItem
+        await tx.saleItem.create({
+          data: {
+            saleId: sale.id,
+            productId: product.id,
+            quantity,
+            unitPrice: sellingPrice,
+            unitCost,
+            totalDiscount: 0,
+            totalPrice: subtotal,
+            grossProfit,
+            createdAt,
+          },
+        });
+
+        // 5. If it's a tracked inventory item, decrement stock and record movement
+        if (data.productId || product.currentStock > 0) {
+          await tx.product.update({
+            where: { id: product.id },
+            data: { currentStock: { decrement: quantity } },
+          });
+
+          await tx.stockMovement.create({
+            data: {
+              productId: product.id,
+              type: 'SALE',
+              quantity: -quantity,
+              costPerUnit: unitCost,
+              referenceType: 'SALE',
+              referenceId: sale.id,
+              reason: `Manual sale on invoice ${invoiceNumber}`,
+              userId: activeUserId!,
+              createdAt,
+            },
+          });
+        }
+
+        // 6. Record payment
+        if (paidAmount > 0) {
+          await tx.salePayment.create({
+            data: {
+              saleId: sale.id,
+              customerId,
+              amount: paidAmount,
+              paymentMethod: paymentMethod as any,
+              createdAt,
+            },
+          });
+        }
+
+        // 7. Update customer balance if credit sale
+        if (customerId && balanceAmount > 0) {
+          await tx.customer.update({
+            where: { id: customerId },
+            data: {
+              totalPurchases: { increment: subtotal },
+              totalPayments: { increment: paidAmount },
+              currentBalance: { increment: balanceAmount },
+            },
+          });
+        }
+
+        return tx.sale.findUnique({
+          where: { id: sale.id },
+          include: {
+            customer: true,
+            items: { include: { product: true } },
+            payments: true,
+          },
+        });
+      },
+      {
+        timeout: 20000,
+        maxWait: 10000,
+      },
+    );
+  }
 }
 

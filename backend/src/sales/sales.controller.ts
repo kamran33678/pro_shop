@@ -31,5 +31,11 @@ export class SalesController {
   async scanQuickSale(@Body() body: any, @CurrentUser('id') userId?: string) {
     return this.salesService.quickScanSale(body, userId);
   }
+
+  @Post('manual')
+  @ApiOperation({ summary: 'Record manual sale with custom item, price, date, and customer details' })
+  async createManualSale(@Body() body: any, @CurrentUser('id') userId?: string) {
+    return this.salesService.createManualSale(body, userId);
+  }
 }
 

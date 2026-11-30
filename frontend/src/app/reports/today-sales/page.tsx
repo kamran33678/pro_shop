@@ -17,9 +17,11 @@ import {
   AlertCircle,
   Loader2,
   RefreshCw,
-  Receipt
+  Receipt,
+  Plus
 } from 'lucide-react';
 import { api, formatPKR } from '@/lib/api';
+import { ManualSaleModal } from '@/components/sales/ManualSaleModal';
 
 export default function TodaySalesPage() {
   const [data, setData] = useState<any>(null);
@@ -28,6 +30,7 @@ export default function TodaySalesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [paymentFilter, setPaymentFilter] = useState('ALL');
   const [selectedDate, setSelectedDate] = useState('');
+  const [showManualSale, setShowManualSale] = useState(false);
 
   const fetchSales = async (dateStr?: string) => {
     setLoading(true);
@@ -114,6 +117,14 @@ export default function TodaySalesPage() {
               title="Refresh / Reset to Today"
             >
               <RefreshCw className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => setShowManualSale(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-sm shadow-blue-500/25 transition whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Record Manual Sale</span>
             </button>
           </div>
         </div>
@@ -334,6 +345,13 @@ export default function TodaySalesPage() {
           )}
         </div>
       </div>
+
+      <ManualSaleModal
+        isOpen={showManualSale}
+        onClose={() => setShowManualSale(false)}
+        onSuccess={() => fetchSales(selectedDate)}
+        defaultDate={selectedDate || new Date().toISOString().split('T')[0]}
+      />
     </AppLayout>
   );
 }

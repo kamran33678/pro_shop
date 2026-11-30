@@ -17,13 +17,16 @@ import {
   Plus,
   ArrowRight,
   Package,
+  ShoppingBag,
 } from 'lucide-react';
 import Link from 'next/link';
 import { formatPKR, api } from '@/lib/api';
+import { ManualSaleModal } from '@/components/sales/ManualSaleModal';
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [isOwnerSetup, setIsOwnerSetup] = useState(true);
+  const [showManualSale, setShowManualSale] = useState(false);
   const [stats, setStats] = useState({
     todaySales: 0,
     todayGrossProfit: 0,
@@ -39,27 +42,28 @@ export default function DashboardPage() {
     pendingRepairs: 0,
   });
 
-  useEffect(() => {
-    async function fetchDashboard() {
-      try {
-        const [healthRes, statsRes] = await Promise.allSettled([
-          api.get('/health'),
-          api.get('/dashboard/stats'),
-        ]);
+  const fetchDashboard = async () => {
+    try {
+      const [healthRes, statsRes] = await Promise.allSettled([
+        api.get('/health'),
+        api.get('/dashboard/stats'),
+      ]);
 
-        if (healthRes.status === 'fulfilled' && healthRes.value?.data?.isOwnerSetup === false) {
-          setIsOwnerSetup(false);
-        }
-
-        if (statsRes.status === 'fulfilled' && statsRes.value?.data) {
-          setStats(statsRes.value.data);
-        }
-      } catch (err) {
-        console.error('Error fetching dashboard data:', err);
-      } finally {
-        setLoading(false);
+      if (healthRes.status === 'fulfilled' && healthRes.value?.data?.isOwnerSetup === false) {
+        setIsOwnerSetup(false);
       }
+
+      if (statsRes.status === 'fulfilled' && statsRes.value?.data) {
+        setStats(statsRes.value.data);
+      }
+    } catch (err) {
+      console.error('Error fetching dashboard data:', err);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
     fetchDashboard();
   }, []);
 
@@ -100,6 +104,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setShowManualSale(true)}
+              className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-sm rounded-xl shadow-sm shadow-emerald-500/25 transition"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span>+ Manual Sale</span>
+            </button>
             <Link
               href="/pos"
               className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-sm rounded-xl shadow-sm shadow-blue-500/25 transition"
@@ -308,6 +319,12 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      <ManualSaleModal
+        isOpen={showManualSale}
+        onClose={() => setShowManualSale(false)}
+        onSuccess={fetchDashboard}
+      />
     </AppLayout>
   );
 }

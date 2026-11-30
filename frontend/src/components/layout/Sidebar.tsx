@@ -61,13 +61,11 @@ const primaryNavItems: NavItem[] = [
 
 // 2. Secondary Management Tools (Collapsible under 'More Tools')
 const secondaryNavItems: NavItem[] = [
-  // Relocated Analytics & Reports from Main Dashboard
+  // Relocated Analytics from Main Dashboard
   { label: 'Gross Profit', href: '/reports/gross-profit', icon: DollarSign, permission: 'reports' },
   { label: 'Inventory Valuation', href: '/reports/inventory-valuation', icon: Boxes, permission: 'inventory' },
-  { label: 'Sales Report', href: '/reports/today-sales', icon: TrendingUp, permission: 'reports' },
-  { label: 'Active Repairs Report', href: '/reports/active-repairs', icon: Wrench, permission: 'repairs' },
 
-  // Existing Management Tools
+  // Management Tools (non-duplicate)
   { label: 'Customers & Udhaar', href: '/customers', icon: Users, permission: 'customers' },
   { label: 'Suppliers & Payables', href: '/suppliers', icon: Building2, permission: 'suppliers' },
   { label: 'Purchases', href: '/purchases', icon: Truck, permission: 'purchases' },

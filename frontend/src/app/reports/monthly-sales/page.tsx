@@ -17,12 +17,15 @@ import {
   RefreshCw,
   ShoppingBag,
   Loader2,
+  Plus
 } from 'lucide-react';
+import { ManualSaleModal } from '@/components/sales/ManualSaleModal';
 
 export default function MonthlySalesPage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showManualSale, setShowManualSale] = useState(false);
 
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
@@ -139,6 +142,14 @@ export default function MonthlySalesPage() {
               title="Refresh"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+
+            <button
+              onClick={() => setShowManualSale(true)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-lg shadow-sm transition whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Manual Sale</span>
             </button>
           </div>
         </div>
@@ -367,6 +378,12 @@ export default function MonthlySalesPage() {
           </div>
         </div>
       </div>
+
+      <ManualSaleModal
+        isOpen={showManualSale}
+        onClose={() => setShowManualSale(false)}
+        onSuccess={fetchMonthlySales}
+      />
     </AppLayout>
   );
 }

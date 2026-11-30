@@ -283,13 +283,30 @@ export default function POSPage() {
   };
 
   const filteredProducts = products.filter((p) => {
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return (
-      p.name.toLowerCase().includes(s) ||
-      (p.barcode && p.barcode.toLowerCase().includes(s)) ||
-      (p.brand && p.brand.toLowerCase().includes(s))
-    );
+    if (!search.trim()) return true;
+    const queryWords = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
+    return queryWords.every((word) => {
+      const nameMatch = (p.name || '').toLowerCase().includes(word);
+      const brandMatch = (p.brand || '').toLowerCase().includes(word);
+      const modelMatch = (p.model || '').toLowerCase().includes(word);
+      const categoryMatch = (p.category?.name || '').toLowerCase().includes(word);
+      const barcodeMatch = (p.barcode || '').toLowerCase().includes(word);
+      const skuMatch = (p.sku || '').toLowerCase().includes(word);
+      const imeiMatch = (p.imeiRecords || []).some((r: any) =>
+        (r.imei || '').toLowerCase().includes(word),
+      );
+
+      return (
+        nameMatch ||
+        brandMatch ||
+        modelMatch ||
+        categoryMatch ||
+        barcodeMatch ||
+        skuMatch ||
+        imeiMatch
+      );
+    });
   });
 
   return (
@@ -362,10 +379,22 @@ export default function POSPage() {
                     className="p-3.5 bg-white hover:border-blue-400 border border-slate-200 rounded-2xl text-left shadow-sm hover:shadow transition flex flex-col justify-between group"
                   >
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                        {prod.category?.name}
-                      </span>
-                      <h4 className="font-bold text-slate-900 text-xs mt-0.5 line-clamp-2 group-hover:text-blue-600">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {prod.brand && (
+                          <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                            {prod.brand}
+                          </span>
+                        )}
+                        {prod.model && (
+                          <span className="text-[10px] font-bold text-slate-700">
+                            {prod.model}
+                          </span>
+                        )}
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          {prod.category?.name}
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-slate-900 text-xs mt-1 line-clamp-2 group-hover:text-blue-600">
                         {prod.name}
                       </h4>
                     </div>

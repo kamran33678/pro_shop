@@ -16,7 +16,8 @@ import {
   Package,
   Layers,
   Phone,
-  FileText
+  FileText,
+  Search
 } from 'lucide-react';
 import { api, formatPKR } from '@/lib/api';
 
@@ -37,6 +38,7 @@ export const ManualSaleModal: React.FC<ManualSaleModalProps> = ({
   const [products, setProducts] = useState<any[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
 
   // Form Fields
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -272,10 +274,32 @@ export const ManualSaleModal: React.FC<ManualSaleModalProps> = ({
 
           {/* Product Selection / Entry */}
           {mode === 'INVENTORY' ? (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700">
                 Select Product from Stock *
               </label>
+
+              {/* Quick Filter Box for Products */}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Filter by brand (Samsung, Tecno, itel...), model, name..."
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+                {productSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setProductSearch('')}
+                    className="absolute right-2 top-2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
               {loadingInitial ? (
                 <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-400 flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
@@ -288,12 +312,38 @@ export const ManualSaleModal: React.FC<ManualSaleModalProps> = ({
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   required
                 >
-                  <option value="">-- Choose Product ({products.length} available) --</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} (Stock: {p.currentStock}) - {formatPKR(p.sellingPrice)}
-                    </option>
-                  ))}
+                  <option value="">
+                    -- Choose Product (
+                    {
+                      products.filter((p) => {
+                        if (!productSearch.trim()) return true;
+                        const words = productSearch.toLowerCase().trim().split(/\s+/).filter(Boolean);
+                        return words.every((w) =>
+                          (p.name || '').toLowerCase().includes(w) ||
+                          (p.brand || '').toLowerCase().includes(w) ||
+                          (p.model || '').toLowerCase().includes(w) ||
+                          (p.barcode || '').toLowerCase().includes(w)
+                        );
+                      }).length
+                    }{' '}
+                    matching) --
+                  </option>
+                  {products
+                    .filter((p) => {
+                      if (!productSearch.trim()) return true;
+                      const words = productSearch.toLowerCase().trim().split(/\s+/).filter(Boolean);
+                      return words.every((w) =>
+                        (p.name || '').toLowerCase().includes(w) ||
+                        (p.brand || '').toLowerCase().includes(w) ||
+                        (p.model || '').toLowerCase().includes(w) ||
+                        (p.barcode || '').toLowerCase().includes(w)
+                      );
+                    })
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.brand ? `[${p.brand}] ` : ''}{p.name} {p.model ? `(${p.model})` : ''} - Stock: {p.currentStock <= 0 ? '0 (Out of stock)' : p.currentStock} - {formatPKR(p.sellingPrice)}
+                      </option>
+                    ))}
                 </select>
               )}
             </div>

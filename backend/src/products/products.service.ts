@@ -32,15 +32,24 @@ export class ProductsService {
     }
 
     if (query?.search) {
-      const s = query.search.trim();
-      where.OR = [
-        { name: { contains: s } },
-        { sku: { contains: s } },
-        { barcode: { contains: s } },
-        { brand: { contains: s } },
-        { model: { contains: s } },
-        { imeiRecords: { some: { imei: { contains: s } } } },
-      ];
+      const rawSearch = query.search.trim();
+      const words = rawSearch.split(/\s+/).filter(Boolean);
+
+      if (words.length > 0) {
+        // Multi-word case-insensitive intelligent search across all relevant product fields
+        where.AND = words.map((word) => ({
+          OR: [
+            { name: { contains: word, mode: 'insensitive' } },
+            { brand: { contains: word, mode: 'insensitive' } },
+            { model: { contains: word, mode: 'insensitive' } },
+            { sku: { contains: word, mode: 'insensitive' } },
+            { barcode: { contains: word, mode: 'insensitive' } },
+            { description: { contains: word, mode: 'insensitive' } },
+            { category: { name: { contains: word, mode: 'insensitive' } } },
+            { imeiRecords: { some: { imei: { contains: word, mode: 'insensitive' } } } },
+          ],
+        }));
+      }
     }
 
     return this.prisma.product.findMany({

@@ -72,8 +72,11 @@ export class RepairsService {
     const count = await this.prisma.repairJob.count();
     const ticketNumber = `REP-${1000 + count + 1}`;
 
-    const labourCharge = data.labourCharge || 0;
-    const finalAmount = labourCharge;
+    const labourCharge = Number(data.labourCharge || 0);
+    const estimatedCost = Number(data.estimatedCost || 0);
+    const finalAmount = estimatedCost > 0 ? estimatedCost : labourCharge;
+    const paidAmount = Number((data as any).paidAmount || 0);
+    const balanceAmount = Math.max(0, finalAmount - paidAmount);
     const reportedProblem = data.reportedProblem || (data as any).problemDescription || 'General Repair / Service';
 
     const job = await this.prisma.repairJob.create({
@@ -86,10 +89,11 @@ export class RepairsService {
         reportedProblem,
         deviceCondition: data.deviceCondition || null,
         accessoriesReceived: data.accessoriesReceived || null,
-        estimatedCost: data.estimatedCost || 0,
+        estimatedCost,
         labourCharge,
         finalAmount,
-        balanceAmount: finalAmount,
+        paidAmount,
+        balanceAmount,
         status: 'RECEIVED',
         assignedTechnicianId: data.assignedTechnicianId || null,
       },

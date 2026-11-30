@@ -16,7 +16,12 @@ import {
   MessageSquare,
   Clock,
   Loader2,
+  Plus,
+  Receipt,
+  Printer,
 } from 'lucide-react';
+import { UdhaarInvoiceModal } from '@/components/customers/UdhaarInvoiceModal';
+import { UdhaarInvoiceViewModal } from '@/components/customers/UdhaarInvoiceViewModal';
 
 export default function CustomerReceivablesPage() {
   const [data, setData] = useState<any>(null);
@@ -25,6 +30,10 @@ export default function CustomerReceivablesPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [viewTab, setViewTab] = useState<'CUSTOMERS' | 'INVOICES'>('CUSTOMERS');
+
+  const [showUdhaarModal, setShowUdhaarModal] = useState(false);
+  const [selectedCustomerForUdhaar, setSelectedCustomerForUdhaar] = useState<any | null>(null);
+  const [selectedInvoiceForView, setSelectedInvoiceForView] = useState<any | null>(null);
 
   const fetchReceivables = async () => {
     try {
@@ -100,6 +109,16 @@ export default function CustomerReceivablesPage() {
 
           <div className="flex items-center gap-2">
             <button
+              onClick={() => {
+                setSelectedCustomerForUdhaar(null);
+                setShowUdhaarModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-sm font-semibold shadow-sm transition"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Udhaar Invoice</span>
+            </button>
+            <button
               onClick={fetchReceivables}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 text-sm transition-colors"
             >
@@ -108,7 +127,7 @@ export default function CustomerReceivablesPage() {
             </button>
             <Link
               href="/customers"
-              className="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium transition-colors"
+              className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium transition-colors"
             >
               Manage Customers
             </Link>
@@ -270,17 +289,27 @@ export default function CustomerReceivablesPage() {
                           {formatPKR(cust.currentBalance ?? 0)}
                         </td>
                         <td className="px-6 py-4 text-center">
-                          {cust.phone ? (
+                          <div className="flex items-center justify-center gap-1.5">
                             <button
-                              onClick={() => sendWhatsAppReminder(cust)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md bg-emerald-500 hover:bg-emerald-600 text-white font-medium transition-colors"
-                              title="Send WhatsApp Reminder"
+                              onClick={() => {
+                                setSelectedCustomerForUdhaar(cust);
+                                setShowUdhaarModal(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors"
+                              title="Add Udhaar (Credit) Invoice"
                             >
-                              <MessageSquare className="w-3 h-3" /> WhatsApp
+                              <Plus className="w-3 h-3" /> Udhaar
                             </button>
-                          ) : (
-                            <span className="text-xs text-gray-400">—</span>
-                          )}
+                            {cust.phone ? (
+                              <button
+                                onClick={() => sendWhatsAppReminder(cust)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md bg-emerald-500 hover:bg-emerald-600 text-white font-medium transition-colors"
+                                title="Send WhatsApp Reminder"
+                              >
+                                <MessageSquare className="w-3 h-3" /> WhatsApp
+                              </button>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -299,12 +328,13 @@ export default function CustomerReceivablesPage() {
                     <th className="px-6 py-3 text-right">Total Amount</th>
                     <th className="px-6 py-3 text-right">Paid Amount</th>
                     <th className="px-6 py-3 text-right">Remaining Balance</th>
+                    <th className="px-6 py-3 text-center">Invoice Slip</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+                      <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
                         <div className="flex items-center justify-center gap-2">
                           <Loader2 className="w-5 h-5 animate-spin text-amber-600" />
                           <span>Loading outstanding invoices...</span>
@@ -313,7 +343,7 @@ export default function CustomerReceivablesPage() {
                     </tr>
                   ) : filteredInvoices.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+                      <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
                         No outstanding invoices found.
                       </td>
                     </tr>
@@ -346,6 +376,16 @@ export default function CustomerReceivablesPage() {
                         <td className="px-6 py-4 text-right font-bold text-red-600 dark:text-red-400">
                           {formatPKR(inv.balanceAmount ?? 0)}
                         </td>
+                        <td className="px-6 py-4 text-center">
+                          <button
+                            onClick={() => setSelectedInvoiceForView(inv)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-medium transition-colors"
+                            title="View & Print Udhaar Slip"
+                          >
+                            <Receipt className="w-3.5 h-3.5" />
+                            <span>Slip</span>
+                          </button>
+                        </td>
                       </tr>
                     ))
                   )}
@@ -354,6 +394,28 @@ export default function CustomerReceivablesPage() {
             </div>
           )}
         </div>
+
+        {/* Modal: Create Udhaar Invoice */}
+        <UdhaarInvoiceModal
+          isOpen={showUdhaarModal}
+          onClose={() => {
+            setShowUdhaarModal(false);
+            setSelectedCustomerForUdhaar(null);
+          }}
+          preselectedCustomer={selectedCustomerForUdhaar}
+          onSuccess={(createdInv) => {
+            fetchReceivables();
+            if (createdInv) {
+              setSelectedInvoiceForView(createdInv);
+            }
+          }}
+        />
+
+        {/* Modal: View & Print Udhaar Invoice Slip */}
+        <UdhaarInvoiceViewModal
+          invoice={selectedInvoiceForView}
+          onClose={() => setSelectedInvoiceForView(null)}
+        />
       </div>
     </AppLayout>
   );

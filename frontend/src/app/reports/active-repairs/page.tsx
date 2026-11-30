@@ -16,7 +16,12 @@ import {
   AlertCircle,
   Tag,
   Loader2,
+  Plus,
+  Receipt,
+  Printer,
 } from 'lucide-react';
+import { RepairTicketModal } from '@/components/repairs/RepairTicketModal';
+import { RepairInvoiceViewModal } from '@/components/repairs/RepairInvoiceViewModal';
 
 export default function ActiveRepairsPage() {
   const [data, setData] = useState<any>(null);
@@ -25,6 +30,9 @@ export default function ActiveRepairsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedInvoiceTicket, setSelectedInvoiceTicket] = useState<any | null>(null);
 
   const fetchRepairs = async () => {
     try {
@@ -116,6 +124,13 @@ export default function ActiveRepairsPage() {
 
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 active:scale-95 text-white text-sm font-semibold shadow-sm transition"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Repair Ticket</span>
+            </button>
+            <button
               onClick={fetchRepairs}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 text-sm transition-colors"
             >
@@ -124,7 +139,7 @@ export default function ActiveRepairsPage() {
             </button>
             <Link
               href="/repairs"
-              className="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition-colors"
+              className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium transition-colors"
             >
               Repair Management
             </Link>
@@ -264,12 +279,13 @@ export default function ActiveRepairsPage() {
                   <th className="px-6 py-3 text-right">Estimate</th>
                   <th className="px-6 py-3 text-right">Advance Paid</th>
                   <th className="px-6 py-3 text-right">Balance Due</th>
+                  <th className="px-6 py-3 text-center">Invoice Slip</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
                       <div className="flex items-center justify-center gap-2">
                         <Loader2 className="w-5 h-5 animate-spin text-teal-600" />
                         <span>Loading repair tickets...</span>
@@ -278,7 +294,7 @@ export default function ActiveRepairsPage() {
                   </tr>
                 ) : filteredTickets.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
                       No active repair tickets matching the criteria.
                     </td>
                   </tr>
@@ -333,6 +349,16 @@ export default function ActiveRepairsPage() {
                         <td className="px-6 py-4 text-right font-bold text-amber-600 dark:text-amber-400">
                           {formatPKR(balance)}
                         </td>
+                        <td className="px-6 py-4 text-center">
+                          <button
+                            onClick={() => setSelectedInvoiceTicket(t)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 font-medium transition-colors"
+                            title="View & Print Repair Slip"
+                          >
+                            <Receipt className="w-3.5 h-3.5" />
+                            <span>Invoice</span>
+                          </button>
+                        </td>
                       </tr>
                     );
                   })
@@ -341,6 +367,24 @@ export default function ActiveRepairsPage() {
             </table>
           </div>
         </div>
+
+        {/* Modal: Create Repair Ticket */}
+        <RepairTicketModal
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={(newTicket) => {
+            fetchRepairs();
+            if (newTicket) {
+              setSelectedInvoiceTicket(newTicket);
+            }
+          }}
+        />
+
+        {/* Modal: View & Print Repair Invoice Slip */}
+        <RepairInvoiceViewModal
+          ticket={selectedInvoiceTicket}
+          onClose={() => setSelectedInvoiceTicket(null)}
+        />
       </div>
     </AppLayout>
   );
